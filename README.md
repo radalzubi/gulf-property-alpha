@@ -6,6 +6,10 @@
 
 [Run the calculation](examples/payment-plan.ts) · [Inspect the output](examples/payment-plan.json) · [Check the finance tests](tests/finance.test.ts) · [Rad AlZubi](https://github.com/radalzubi)
 
+[![A sample Dubai payment timeline separating booking, construction, handover and later installments](docs/payment-timeline.jpg)](docs/payment-timeline.jpg)
+
+*Sample listing from the local analyzer. The deposit is 20% and the buyer owes an additional 50% during construction. The example below uses a second, simpler schedule.*
+
 ## A worked payment schedule
 
 Consider a fictional AED 1,000,000 purchase. The developer requests 20% at booking, 30% after a year and 50% at handover.
