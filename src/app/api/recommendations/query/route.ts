@@ -22,7 +22,7 @@ const weightsSchema = z
 const bodySchema = z.object({
   profileId: z.string().optional(),
   weights: weightsSchema,
-  filters: z.record(z.unknown()).optional(),
+  filters: z.record(z.string(), z.unknown()).optional(),
   limit: z.number().int().positive().max(200).optional(),
 });
 
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
 
   const repo = await getRepository();
   const { profileId, weights, filters, limit } = parsed.data;
-  // Fill any missing weight keys with neutral 10 so partial weight sets work.
+  // Unselected factors receive zero weight.
   const fullWeights = weights
     ? {
         priceDiscount: weights.priceDiscount ?? 0,

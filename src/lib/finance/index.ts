@@ -122,8 +122,10 @@ export interface PaymentPlanCashAnalysis {
   postHandoverObligationAed: number;
   /** Monthly cashflow series from booking through end of plan (negative outflows). */
   monthlySeries: number[];
-  /** IRR impact: a positive number means the plan's deferral is worth ~X% vs full upfront cash. */
-  deferralBenefitAnnualPct: number | null;
+  bookingCashAed: number;
+  scheduledPct: number;
+  /** Total present-value saving relative to the cash price. Null for incomplete schedules. */
+  deferralBenefitPct: number | null;
 }
 
 /**
@@ -149,17 +151,23 @@ export function analyzePaymentPlan(
   for (const s of schedule) monthlySeries[s.monthOffset] -= pctToAed(s.percent);
 
   // PV of the plan vs PV of 100% today (which is just totalPriceAed).
-  const rMonthly = discountAnnualRate / 12;
-  const planPv = schedule.reduce((acc, s) => acc + pctToAed(s.percent) / Math.pow(1 + rMonthly, s.monthOffset), 0);
-  const savingPv = totalPriceAed - planPv; // positive = deferral is valuable
-  const deferralBenefitAnnualPct = totalPriceAed > 0 ? (savingPv / totalPriceAed) * 100 : null;
+  const scheduledPct = schedule.reduce((total, item) => total + item.percent, 0);
+  const complete = Math.abs(scheduledPct - 100) < 1e-7 && schedule.every(item => item.percent >= 0);
+  // The input is an effective annual rate. An amount due at month 12 discounts exactly once.
+  const planPv = schedule.reduce((sum, item) =>
+    sum + pctToAed(item.percent) / Math.pow(1 + discountAnnualRate, item.monthOffset / 12), 0);
+  const deferralBenefitPct = complete && totalPriceAed > 0
+    ? ((totalPriceAed - planPv) / totalPriceAed) * 100
+    : null;
 
   return {
+    bookingCashAed: Math.abs(monthlySeries[0]),
+    scheduledPct,
     totalBeforeHandoverAed: beforeHandover.reduce((s, x) => s + pctToAed(x.percent), 0),
     totalBeforeHandoverPct,
     handoverExposureAed: atHandover.reduce((s, x) => s + pctToAed(x.percent), 0),
     postHandoverObligationAed: postHandover.reduce((s, x) => s + pctToAed(x.percent), 0),
     monthlySeries,
-    deferralBenefitAnnualPct,
+    deferralBenefitPct,
   };
 }

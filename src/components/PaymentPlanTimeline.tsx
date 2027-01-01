@@ -9,7 +9,7 @@ const MILESTONE_COLOR: Record<string, string> = {
   post_handover: "#6d28d9",
 };
 
-/** Presentational payment-plan timeline + cumulative cash + IRR-impact summary. */
+/** Presentational payment-plan timeline + cumulative cash + present-value comparison. */
 export function PaymentPlanTimeline({ plan, totalPriceAed }: { plan: PaymentPlan; totalPriceAed: number }) {
   const handoverMonths = plan.handoverMonths ?? 24;
   const analysis = analyzePaymentPlan(totalPriceAed, plan.schedule, handoverMonths);
@@ -22,7 +22,7 @@ export function PaymentPlanTimeline({ plan, totalPriceAed }: { plan: PaymentPlan
         <Mini label="Before handover" value={fmtAED(analysis.totalBeforeHandoverAed, { compact: true })} sub={`${analysis.totalBeforeHandoverPct.toFixed(0)}% of price`} />
         <Mini label="On handover" value={fmtAED(analysis.handoverExposureAed, { compact: true })} />
         <Mini label="Post-handover" value={fmtAED(analysis.postHandoverObligationAed, { compact: true })} sub={`${plan.postHandoverPercent ?? 0}%`} />
-        <Mini label="Plan vs full-cash benefit" value={analysis.deferralBenefitAnnualPct != null ? fmtPct(analysis.deferralBenefitAnnualPct) : "—"} sub="PV deferral @6%" tone="good" />
+        <Mini label="Plan vs full-cash benefit" value={analysis.deferralBenefitPct != null ? fmtPct(analysis.deferralBenefitPct) : "—"} sub={analysis.deferralBenefitPct === null ? "Incomplete schedule" : "PV at 6% effective annual"} tone={analysis.deferralBenefitPct === null ? undefined : "good"} />
       </div>
 
       {/* Timeline bars */}

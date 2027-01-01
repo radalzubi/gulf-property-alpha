@@ -2,45 +2,47 @@
 
 [![CI](https://github.com/radalzubi/gulf-property-alpha/actions/workflows/ci.yml/badge.svg)](https://github.com/radalzubi/gulf-property-alpha/actions/workflows/ci.yml)
 
-**A property-analysis prototype for comparing deals, financing and portfolios in Dubai and Abu Dhabi.**
+**What is due at booking, and how much cash must be available before handover?** I built this Dubai and Abu Dhabi prototype to compare property listings, payment schedules and portfolio exposure. The default workspace uses labeled sample data.
 
-Built by [Rad AlZubi](https://github.com/radalzubi). I implemented the interface, financial calculations, scoring, data abstraction and import workflows.
+[Run the calculation](examples/payment-plan.ts) · [Inspect the output](examples/payment-plan.json) · [Check the finance tests](tests/finance.test.ts) · [Rad AlZubi](https://github.com/radalzubi)
 
-**Engineering focus:** explain a property's cash flows and trade-offs with inspectable calculations, source labels and configurable assumptions.
+## A worked payment schedule
 
-**Stage:** runs on a labeled sample dataset. A Dubai open-data adapter is implemented; several commercial connectors are stubs requiring provider access. Sample listings and modeled returns are not investment results.
+Consider a fictional AED 1,000,000 purchase. The developer requests 20% at booking, 30% after a year and 50% at handover.
 
-**Start here:** [financial calculations](src/lib/finance/index.ts) · [data adapters](src/ingestion/adapters/) · [repository layer](src/lib/repo/)
+| Timing | Payment | Cumulative cash |
+|---|---:|---:|
+| Booking | AED 200,000 | AED 200,000 |
+| Month 12 | AED 300,000 | AED 500,000 |
+| Month 24, handover | AED 500,000 | AED 1,000,000 |
 
----
+The buyer needs AED 200,000 at booking and AED 500,000 before handover. Comparing the full AED 500,000 with a mortgage down payment would overstate the cash needed on day one.
 
+At a 6% effective annual discount rate, the three payments have a present value of **AED 928,017.09**. The 7.20% difference from paying the entire price today reflects payment timing. It excludes rental income, fees, changes in price and construction risk. Remove the final payment and the [calculation](src/lib/finance/index.ts) withholds the estimate until the schedule accounts for the full price.
 
-> Real-estate **deal-finding & portfolio-management prototype** for **Dubai & Abu Dhabi**.
-> Provenance-first, decision-oriented, and designed like an investment terminal — not a listings portal.
+## Run locally
 
-Gulf Property Alpha collects, normalizes, **scores**, compares and monitors listings, government transaction/rental data, developer/project data, neighborhood trends, yields, payment plans, and portfolio performance. Every metric carries a **source, timestamp, confidence and explanation**, and the system never fabricates data: unknown fields are shown as *unavailable*, and "reason for sale" is shown as fact only when explicitly stated.
+Use Node.js 24 and npm from the repository root. The example and the in-memory data service require no database or API credentials.
 
-It runs with **zero configuration** on a labeled SAMPLE dataset, and upgrades cleanly to PostgreSQL + PostGIS and real data connectors when credentials are provided.
-
----
-
-## Quick start
-
-```bash
-npm install
-npm run dev          # http://localhost:3000  →  redirects to /home
+```sh
+npm ci
+npm run example
+DATA_BACKEND=memory npm run dev -- --hostname 127.0.0.1
 ```
 
-No database or credentials are required — the app serves a clearly-labeled in-memory **SAMPLE** dataset for Dubai & Abu Dhabi. Then:
+Open the [payment plan analyzer](http://127.0.0.1:3000/payment-plan) or the [sample dashboard](http://127.0.0.1:3000/home). The optional map uses external tiles. The [ingestion adapters](src/ingestion/adapters/) distinguish the configurable Dubai open-data feed from commercial provider stubs. [Repository selection](src/lib/repo/index.ts) controls whether the app uses sample data or PostgreSQL.
 
-```bash
-npm run typecheck    # tsc --noEmit
-npm run lint         # ESLint (next/core-web-vitals + next/typescript)
-npm test             # vitest unit suite (engines, importer, portfolio)
-npm run build        # production build
+## Verification
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm audit
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same commands on every push to `main` and every pull request, and also builds the Docker image and checks that it serves the sample dataset.
+The [CI workflow](.github/workflows/ci.yml) compares the worked example with its saved output and smoke-tests the container against sample data.
 
 ### Optional: real PostgreSQL + PostGIS
 

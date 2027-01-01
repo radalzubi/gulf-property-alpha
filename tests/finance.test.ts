@@ -1,3 +1,4 @@
+import { SAMPLE_PAYMENT_PLANS } from "@/db/seed/paymentPlans";
 import { describe, it, expect } from "vitest";
 import { irr, npv, monthlyMortgagePayment, amortizationSchedule, dscr, breakEvenOccupancy, paybackPeriodYears, analyzePaymentPlan } from "@/lib/finance";
 
@@ -50,7 +51,36 @@ describe("finance: payment plan analysis", () => {
     expect(a.totalBeforeHandoverPct).toBe(50); // 20 + 30 before handover (m24)
     expect(a.totalBeforeHandoverAed).toBe(500_000);
     expect(a.handoverExposureAed).toBe(500_000);
-    expect(a.deferralBenefitAnnualPct).not.toBeNull();
-    expect(a.deferralBenefitAnnualPct!).toBeGreaterThan(0); // deferring has positive PV
+    expect(a.deferralBenefitPct).not.toBeNull();
+    expect(a.deferralBenefitPct!).toBeGreaterThan(0); // deferring has positive PV
+  });
+});
+
+describe("booking cash and schedule reconciliation", () => {
+  it("conserves the purchase price even when installments need rounding", () => {
+    for (const plan of SAMPLE_PAYMENT_PLANS) {
+      const result = analyzePaymentPlan(1_000_000, plan.schedule, plan.handoverMonths!);
+      expect(result.scheduledPct).toBeCloseTo(100, 8);
+      expect(result.monthlySeries.reduce((a, b) => a + b, 0)).toBeCloseTo(-1_000_000, 2);
+      expect(result.deferralBenefitPct).not.toBeNull();
+    }
+  });
+
+  it("includes all month-zero installments and discounts a year exactly once", () => {
+    const analysis = analyzePaymentPlan(1_000_000, [
+      { monthOffset: 0, percent: 15 },
+      { monthOffset: 0, percent: 5 },
+      { monthOffset: 12, percent: 30 },
+      { monthOffset: 24, percent: 50 },
+    ], 24);
+    expect(analysis.bookingCashAed).toBe(200_000);
+    expect(analysis.totalBeforeHandoverAed).toBe(500_000);
+    expect(analysis.handoverExposureAed).toBe(500_000);
+    expect(analysis.deferralBenefitPct).toBeCloseTo(100 - 20 - 30 / 1.06 - 50 / 1.06 ** 2, 8);
+  });
+
+  it.each([80, 105])("does not treat a %i%% schedule as a savings estimate", percent => {
+    const result = analyzePaymentPlan(1_000_000, [{ monthOffset: 12, percent }], 12);
+    expect(result.deferralBenefitPct).toBeNull();
   });
 });

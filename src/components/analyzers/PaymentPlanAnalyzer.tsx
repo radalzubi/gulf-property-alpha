@@ -47,9 +47,9 @@ function PlanDetail({ listing }: { listing: ScoredListing }) {
   const handoverMonths = plan.handoverMonths ?? 24;
   const a = analyzePaymentPlan(price, plan.schedule, handoverMonths);
 
-  // Comparison vs a ready-property mortgage purchase (20% down + 6% costs upfront).
+  // Like-for-like day-zero cash: apply the same assumed transaction costs to both.
   const mortgageUpfront = price * (0.2 + 0.06);
-  const planUpfront = a.totalBeforeHandoverAed;
+  const planUpfront = a.bookingCashAed + price * 0.06;
   const upfrontSaving = mortgageUpfront - planUpfront;
 
   const aggressive = (plan.postHandoverPercent ?? 0) >= 50 || handoverMonths > 30;
@@ -71,20 +71,20 @@ function PlanDetail({ listing }: { listing: ScoredListing }) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel>
-          <PanelHeader title="Plan vs full-cash purchase" subtitle="Present-value benefit of deferring payments (opportunity cost @6%)" />
+          <PanelHeader title="Plan vs full-cash purchase" subtitle="Present value at a 6% effective annual discount rate" />
           <div className="space-y-1.5 p-4 text-2xs">
-            <KV label="PV deferral benefit" v={a.deferralBenefitAnnualPct != null ? fmtPct(a.deferralBenefitAnnualPct) : "—"} strong />
+            <KV label="PV deferral benefit" v={a.deferralBenefitPct != null ? fmtPct(a.deferralBenefitPct) : "—"} strong />
             <KV label="Effective embedded premium/discount" v={listing.score.valueGapPercent != null ? `${listing.score.valueGapPercent > 0 ? "+" : ""}${listing.score.valueGapPercent.toFixed(1)}% vs comps` : "—"} />
-            <p className="pt-1 text-terminal-muted">Deferring installments has positive PV vs paying 100% today; weigh against off-plan delivery risk and any price premium embedded in the plan.</p>
+            <p className="pt-1 text-terminal-muted">{a.deferralBenefitPct === null ? "The installments do not reconcile to 100%. Check the schedule before comparing prices." : "This percentage compares the present value of all installments with the cash price. Delivery delays and rental income are excluded."}</p>
           </div>
         </Panel>
         <Panel>
-          <PanelHeader title="Plan vs ready-property mortgage" subtitle="Upfront cash comparison" />
+          <PanelHeader title="Plan vs ready-property mortgage" subtitle="Cash due at booking, assuming 6% costs on both purchases" />
           <div className="space-y-1.5 p-4 text-2xs">
             <KV label="Ready (20% down + 6% costs) upfront" v={fmtAED(mortgageUpfront, { compact: true })} />
-            <KV label="Off-plan before-handover cash" v={fmtAED(planUpfront, { compact: true })} />
-            <KV label="Upfront cash difference" v={`${upfrontSaving >= 0 ? "−" : "+"}${fmtAED(Math.abs(upfrontSaving), { compact: true })}`} strong />
-            <p className="pt-1 text-terminal-muted">{upfrontSaving >= 0 ? "The payment plan needs less cash upfront than a ready mortgage purchase — but you forgo rental income during construction." : "This plan front-loads more cash than a ready mortgage purchase."}</p>
+            <KV label="Off-plan booking + 6% costs" v={fmtAED(planUpfront, { compact: true })} />
+            <KV label="Booking difference vs ready" v={`${upfrontSaving >= 0 ? "−" : "+"}${fmtAED(Math.abs(upfrontSaving), { compact: true })}`} strong />
+            <p className="pt-1 text-terminal-muted">{upfrontSaving >= 0 ? "Booking requires no more cash than the ready purchase. Later installments are shown separately above." : "The plan requires more cash at booking."}</p>
           </div>
         </Panel>
       </div>

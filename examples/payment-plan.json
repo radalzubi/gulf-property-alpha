@@ -1,0 +1,26 @@
+{
+  "scenario": "Synthetic payment schedule, amounts in AED",
+  "price": 1000000,
+  "annualDiscountRate": 0.06,
+  "schedule": [
+    {
+      "monthOffset": 0,
+      "percent": 20
+    },
+    {
+      "monthOffset": 12,
+      "percent": 30
+    },
+    {
+      "monthOffset": 24,
+      "percent": 50
+    }
+  ],
+  "dueAtBooking": 200000,
+  "totalBeforeHandover": 500000,
+  "dueAtHandover": 500000,
+  "totalScheduled": 1000000,
+  "presentValue": 928017.09,
+  "presentValueBenefitPct": 7.2,
+  "benefitPctIfLastPaymentMissing": null
+}

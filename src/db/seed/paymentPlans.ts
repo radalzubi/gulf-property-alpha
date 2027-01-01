@@ -19,6 +19,7 @@ function schedule(spec: PlanSpec): PaymentInstallment[] {
   const out: PaymentInstallment[] = [];
   out.push({ label: "Down payment / booking", monthOffset: 0, percent: spec.downPaymentPercent, milestone: "booking" });
 
+  // Round cumulative shares and difference them so split installments still sum to the agreed amount.
   const nDuring = spec.duringInstallments ?? Math.max(1, Math.round(spec.handoverMonths / 4));
   if (spec.duringConstructionPercent > 0) {
     const each = spec.duringConstructionPercent / nDuring;
@@ -26,7 +27,7 @@ function schedule(spec: PlanSpec): PaymentInstallment[] {
       out.push({
         label: `Construction installment ${i}`,
         monthOffset: Math.round((spec.handoverMonths * i) / (nDuring + 1)),
-        percent: round2(each),
+        percent: round2(round2(i * each) - round2((i - 1) * each)),
         milestone: "construction",
       });
     }
@@ -42,7 +43,7 @@ function schedule(spec: PlanSpec): PaymentInstallment[] {
       out.push({
         label: `Post-handover installment ${i}`,
         monthOffset: spec.handoverMonths + Math.round((postMonths * i) / nPost),
-        percent: round2(each),
+        percent: round2(round2(i * each) - round2((i - 1) * each)),
         milestone: "post_handover",
       });
     }
@@ -78,7 +79,7 @@ const SPECS: PlanSpec[] = [
   },
   {
     listingId: "lst-dubaihills-parkheights-1br",
-    planName: "Emaar 90/10 with post-handover",
+    planName: "Emaar 80/20 with post-handover",
     downPaymentPercent: 20,
     duringConstructionPercent: 50,
     onHandoverPercent: 10,

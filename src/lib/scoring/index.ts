@@ -60,13 +60,14 @@ export function computePaymentPlanScore(listing: Listing, plan: PaymentPlan | un
   if (!plan || !listing.askingPriceAed) return 50; // neutral for ready/no-plan
   const handoverMonths = plan.handoverMonths ?? 24;
   const a = analyzePaymentPlan(listing.askingPriceAed, plan.schedule, handoverMonths);
-  // Lower upfront (pre-handover) cash = more attractive.
+  if (a.deferralBenefitPct === null) return 50; // Never reward an omitted installment.
+  // Lower pre-handover cash = more attractive.
   const upfrontScore = clamp(100 - a.totalBeforeHandoverPct, 0, 100) * 0.5;
   const postHandoverBonus = (plan.postHandoverPercent ?? 0) > 0 ? 15 : 0;
   const credibility = ((developer?.qualityScore ?? 55) - 55) * 0.4;
   const completionRisk = -(developer?.deliveryRiskScore ?? 25) * 0.35;
   const timingPenalty = -Math.max(0, handoverMonths - 18) * 0.3; // longer to handover = more risk
-  const deferralBonus = Math.min(15, Math.max(0, a.deferralBenefitAnnualPct ?? 0));
+  const deferralBonus = Math.min(15, Math.max(0, a.deferralBenefitPct ?? 0));
   return clamp(40 + upfrontScore + postHandoverBonus + credibility + completionRisk + timingPenalty + deferralBonus, 0, 100);
 }
 
